@@ -519,12 +519,19 @@ async function saveQuote(quoteId = null, print = false) {
       if (error) throw error
       toast.success('Cotización actualizada')
     } else {
+      const sessionUser = await supabase.auth.getUser()
+      const userId = AppState.user?.id || sessionUser?.data?.user?.id
+
+      if (!userId) {
+        throw new Error('No se pudo identificar tu usuario. Por favor recarga la página.')
+      }
+
       const { data, error } = await supabase.rpc('crear_cotizacion', {
         p_cliente_id:       selectedCustomer?.id || null,
         p_items,
         p_fecha_vencimiento: expiry,
         p_notas:            notes || '',
-        p_usuario_id:       AppState.user.id,
+        p_usuario_id:       userId,
       })
       if (error) throw error
       result = data
@@ -562,10 +569,6 @@ function confirmConvertToInvoice(cotizacion) {
         ${FORMAS_PAGO.map(f => `<option value="${f.value}">${f.label}</option>`).join('')}
       </select>
     </div>
-    <div class="form-group" style="margin-bottom:var(--space-3)">
-      <label>Monto recibido (${symbol})</label>
-      <input type="number" id="convert-received" min="0" step="0.01" value="${cotizacion.total}" />
-    </div>
     <div style="padding:var(--space-3);background:var(--bg-dark);border-radius:var(--radius-md)">
       <div style="font-size:var(--text-sm)">Total: <strong style="color:var(--accent)">${formatCurrency(cotizacion.total, symbol)}</strong></div>
       <div style="font-size:var(--text-sm)">Cliente: ${cotizacion.cliente_nombre || '—'}</div>
@@ -577,16 +580,20 @@ function confirmConvertToInvoice(cotizacion) {
         class: 'btn btn-accent',
         onClick: async () => {
           const formaPago      = document.getElementById('convert-payment')?.value
-          const montoRecibido  = parseFloat(document.getElementById('convert-received')?.value) || 0
+          const montoRecibido  = cotizacion.total
           const btn = document.querySelector('#modal-footer .btn-accent')
           if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Procesando...' }
 
           try {
+            const sessionUser = await supabase.auth.getUser()
+            const userId = AppState.user?.id || sessionUser?.data?.user?.id
+            if (!userId) throw new Error('No se pudo identificar tu usuario.')
+
             const { data: result, error } = await supabase.rpc('convertir_cotizacion_a_factura', {
               p_cotizacion_id: cotizacion.id,
               p_forma_pago:    formaPago,
               p_monto_recibido: montoRecibido,
-              p_usuario_id:    AppState.user.id,
+              p_usuario_id:    userId,
             })
             if (error) throw error
             modal.close()

@@ -92,11 +92,11 @@ function showNewInvoice() {
   <div style="position: fixed; bottom: var(--mobile-nav-height); left: 0; right: 0; background: var(--bg-card); border-top: 1px solid var(--border); padding: var(--space-3); z-index: 20; box-shadow: 0 -4px 15px rgba(0,0,0,0.3);">
     <div style="max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
       <div style="display:flex; flex-direction:column;">
-        <span style="font-size: var(--text-xs); color: var(--text-muted); text-transform:uppercase; font-weight:700">Total a cobrar</span>
+        <span style="font-size: var(--text-xs); color: var(--text-muted); text-transform:uppercase; font-weight:700">Total Factura</span>
         <span id="floating-total" style="font-size: var(--text-2xl); font-weight: 800; color: var(--accent); line-height: 1;">${symbol} 0.00</span>
       </div>
       <button class="btn btn-accent btn-xl" id="btn-checkout" style="flex: 1; justify-content: center;">
-        <i class="ph ph-shopping-cart-simple"></i> Cobrar
+        <i class="ph ph-receipt"></i> Facturar
       </button>
     </div>
   </div>
@@ -283,7 +283,7 @@ function showCheckoutModal() {
   selectedCustomer = null
 
   modal.open({
-    title: 'Finalizar Cobro',
+    title: 'Generar Factura',
     size: 'sm',
     body: `
       <div style="display:flex; flex-direction:column; gap: var(--space-4);">
@@ -304,17 +304,6 @@ function showCheckoutModal() {
           </div>
         </div>
 
-        <div id="modal-cash-section" style="background: var(--bg-dark); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
-          <div class="form-group" style="margin-bottom:var(--space-3)">
-            <label for="modal-received">Monto recibido (${symbol})</label>
-            <input type="number" id="modal-received" min="0" step="0.01" placeholder="0.00" style="font-size:var(--text-2xl);font-weight:700;text-align:right; color:white;" />
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--success-light); padding:var(--space-2) var(--space-3); border-radius:var(--radius-sm); border:1px solid rgba(34,197,94,0.25);">
-            <span style="color:var(--success); font-weight:500">Devuelta:</span>
-            <span id="modal-change-amount" style="font-size:var(--text-xl); font-weight:700; color:var(--success)">${symbol} 0.00</span>
-          </div>
-        </div>
-
         <div class="form-group" style="position:relative">
           <label for="modal-customer" style="color:var(--text-secondary)">Cliente</label>
           <div class="search-input-wrap">
@@ -327,27 +316,18 @@ function showCheckoutModal() {
         <div class="form-group">
           <label for="modal-notes" style="color:var(--text-secondary)">Notas / Observaciones</label>
           <textarea id="modal-notes" rows="2" placeholder="Opcional..."></textarea>
-        </div>
       </div>
     `,
     buttons: [
       { label: 'Cancelar', class: 'btn-secondary', onClick: () => modal.close() },
       { label: 'Solo Guardar', class: 'btn-primary', id: 'modal-btn-save', onClick: () => saveInvoice(false, false) },
-      { label: 'Cobrar e Imprimir', class: 'btn-accent', id: 'modal-btn-print', onClick: () => saveInvoice(true, false) }
+      { label: 'Guardar e Imprimir', class: 'btn-accent', id: 'modal-btn-print', onClick: () => saveInvoice(true, false) }
     ]
-  })
-
-  const receivedInput = document.getElementById('modal-received')
-  receivedInput?.addEventListener('input', (e) => {
-    receivedAmount = parseFloat(e.target.value) || 0
-    updateChange(totals.total)
   })
 
   document.querySelectorAll('[name="modal-pago"]').forEach(radio => {
     radio.addEventListener('change', () => {
       paymentMethod = radio.value
-      const cashSection = document.getElementById('modal-cash-section')
-      if (cashSection) cashSection.style.display = ['efectivo','combinado'].includes(radio.value) ? '' : 'none'
     })
   })
 
@@ -408,11 +388,6 @@ async function saveInvoice(print = false, pdf = false) {
   const totals  = calcFacturaTotals(currentItems, impPct)
   const notes   = document.getElementById('modal-notes')?.value?.trim() || ''
 
-  if (paymentMethod === 'efectivo' && receivedAmount > 0 && receivedAmount < totals.total) {
-    toast.error('El monto recibido es menor al total.')
-    return
-  }
-
   // Bloquear botones
   const buttons = ['modal-btn-save','modal-btn-print']
   buttons.forEach(id => {
@@ -433,14 +408,21 @@ async function saveInvoice(print = false, pdf = false) {
       orden:                idx + 1,
     }))
 
+    const sessionUser = await supabase.auth.getUser()
+    const userId = AppState.user?.id || sessionUser?.data?.user?.id
+
+    if (!userId) {
+      throw new Error('No se pudo identificar tu usuario. Por favor recarga la página.')
+    }
+
     const { data: result, error } = await supabase.rpc('crear_factura', {
       p_cliente_id:      selectedCustomer?.id   || null,
       p_items,
       p_forma_pago:      paymentMethod,
-      p_monto_recibido:  receivedAmount,
+      p_monto_recibido:  totals.total,
       p_notas:           notes,
       p_cotizacion_id:   null,
-      p_usuario_id:      AppState.user.id,
+      p_usuario_id:      userId,
     })
 
     if (error) throw error
