@@ -103,13 +103,13 @@ function renderCustomerList() {
       <tbody>
         ${list.map(c => `
         <tr style="${!c.activo ? 'opacity:0.6' : ''}">
-          <td style="font-weight:var(--font-medium)">${c.nombre}</td>
-          <td>${c.telefono || '—'}</td>
-          <td style="font-family:monospace;font-size:var(--text-xs)">${c.documento || '—'}</td>
-          <td style="font-size:var(--text-xs)">${c.correo || '—'}</td>
-          <td style="font-size:var(--text-xs);color:var(--text-muted)">${c.direccion ? (c.direccion.length > 30 ? c.direccion.slice(0, 30) + '…' : c.direccion) : '—'}</td>
-          <td><span class="badge ${c.activo ? 'badge-success' : 'badge-gray'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
-          <td>
+          <td data-label="Nombre" style="font-weight:var(--font-medium)">${c.nombre}</td>
+          <td data-label="Teléfono">${c.telefono || '—'}</td>
+          <td data-label="Documento" style="font-family:monospace;font-size:var(--text-xs)">${c.documento || '—'}</td>
+          <td data-label="Correo" style="font-size:var(--text-xs)">${c.correo || '—'}</td>
+          <td data-label="Dirección" style="font-size:var(--text-xs);color:var(--text-muted)">${c.direccion ? (c.direccion.length > 30 ? c.direccion.slice(0, 30) + '…' : c.direccion) : '—'}</td>
+          <td data-label="Estado"><span class="badge ${c.activo ? 'badge-success' : 'badge-gray'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
+          <td data-label="Acciones">
             <div class="td-actions">
               <button class="btn btn-icon btn-ghost btn-sm" data-edit-customer="${c.id}" title="Editar">
                 <i class="ph ph-pencil-simple"></i>

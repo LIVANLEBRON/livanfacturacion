@@ -14,8 +14,14 @@ function generateTicketHTML(doc, config, docType = 'factura') {
   const isQuote = docType === 'cotizacion'
   const size    = config?.papel_impresora === '58mm' ? '58mm' : '80mm'
   const cliente = doc.clientes?.nombre || doc.cliente_nombre || 'Consumidor Final'
+  const direccion = doc.clientes?.direccion || ''
   const items   = isQuote ? doc.cotizacion_items : doc.factura_items
   const b02     = !isQuote && doc.numero_b02 ? doc.numero_b02 : null
+
+  const d = new Date(doc.created_at)
+  const day = d.getDate().toString().padStart(2, '0')
+  const month = (d.getMonth() + 1).toString().padStart(2, '0')
+  const year = d.getFullYear().toString().slice(-2)
 
   return `
 <!DOCTYPE html>
@@ -29,8 +35,8 @@ function generateTicketHTML(doc, config, docType = 'factura') {
       font-family: 'Courier New', Courier, monospace;
       margin: 0; padding: 10px;
       width: ${size === '58mm' ? '48mm' : '70mm'};
-      font-size: ${size === '58mm' ? '11px' : '12px'};
-      line-height: 1.2;
+      font-size: ${size === '58mm' ? '12px' : '14px'};
+      line-height: 1.1;
       color: #000;
       background: #fff;
     }
@@ -39,97 +45,91 @@ function generateTicketHTML(doc, config, docType = 'factura') {
     .bold { font-weight: bold; }
     .mb-1 { margin-bottom: 5px; }
     .mb-2 { margin-bottom: 10px; }
-    .border-top { border-top: 1px dashed #000; padding-top: 5px; }
-    .border-bottom { border-bottom: 1px dashed #000; padding-bottom: 5px; margin-bottom: 5px; }
-    .logo { max-width: ${size === '58mm' ? '120px' : '160px'}; margin-bottom: 5px; }
+    .title { font-size: 1.3em; font-weight: bold; }
+    .divider { border-bottom: 1px dashed #000; margin: 8px 0; }
 
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 2px 0; vertical-align: top; }
-    th { border-bottom: 1px dashed #000; text-align: left; }
+    th { font-weight: normal; font-size: 0.9em; }
 
-    .item-name { display: block; max-width: 100%; word-wrap: break-word; }
+    .date-box {
+      border: 1px solid #000;
+      border-radius: 4px;
+      padding: 2px;
+      font-size: 0.8em;
+      text-align: center;
+      width: 70px;
+    }
+    .date-box .title-date { border-bottom: 1px solid #000; padding-bottom: 1px; margin-bottom: 1px; }
+    .date-box .headers { display: flex; justify-content: space-around; font-size: 0.7em; }
+    .date-box .values { display: flex; justify-content: space-around; }
+
+    .signatures { display: flex; justify-content: space-between; margin-top: 50px; }
+    .sig-line { border-top: 1px solid #000; width: 45%; text-align: center; padding-top: 2px; font-size: 0.9em; }
+
+    .logo { max-width: ${size === '58mm' ? '120px' : '160px'}; margin: 0 auto 5px auto; display: block; filter: grayscale(100%); }
   </style>
 </head>
 <body>
-  <div class="text-center mb-2">
+  <div class="text-center mb-1">
     ${config?.logo_url ? `<img src="${config.logo_url}" class="logo" />` : ''}
-    <div class="bold" style="font-size:1.2em">${config?.nombre_negocio || 'Comercializadora Bao'}</div>
-    ${config?.rnc ? `<div>RNC: ${config.rnc}</div>` : ''}
-    ${config?.telefono ? `<div>Tel: ${config.telefono}</div>` : ''}
-    ${config?.direccion ? `<div>${config.direccion}</div>` : ''}
+    <div class="title">${config?.nombre_negocio || 'Comercializadora Bao'}</div>
+    <div>DISTRIBUCIÓN EFECTIVA</div>
+    <div>${config?.direccion || 'Av. Isabel Aguilar #126, Herrera, Sto. Dgo. R.D.'}</div>
+    ${config?.telefono ? `<div>Tel.: ${config.telefono}</div>` : ''}
   </div>
 
-  <div class="border-top mb-2">
-    <div class="text-center bold mb-1" style="font-size:1.1em">
-      ${isQuote ? 'COTIZACIÓN' : 'FACTURA AL CONTADO'}
+  <div class="divider"></div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center;" class="mb-1">
+    <div style="font-size: 1.1em;">No. ${doc.numero.replace('BAO-', '').replace('COT-', '')}</div>
+    <div class="date-box">
+      <div class="title-date">FECHA</div>
+      <div class="headers"><span>DIA</span><span>MES</span><span>AÑO</span></div>
+      <div class="values"><span>${day}</span><span>${month}</span><span>${year}</span></div>
     </div>
-    <div><span class="bold">Doc:</span> ${doc.numero}</div>
-    ${b02 ? `<div><span class="bold">NCF/B02:</span> ${b02}</div>` : ''}
-    <div><span class="bold">Fecha:</span> ${formatDate(doc.created_at, true)}</div>
-    ${isQuote && doc.fecha_vencimiento ? `<div><span class="bold">Vence:</span> ${formatDate(doc.fecha_vencimiento, false)}</div>` : ''}
-    <div><span class="bold">Cliente:</span> ${cliente}</div>
-    ${!isQuote ? `<div><span class="bold">Pago:</span> ${doc.forma_pago?.toUpperCase() || ''}</div>` : ''}
   </div>
 
-  <table class="mb-2">
+  <div class="divider"></div>
+
+  <div class="mb-2">
+    <div>Vendido A: <span style="text-decoration:underline">${cliente}</span></div>
+    ${direccion ? `<div>Dirección: <span style="text-decoration:underline">${direccion}</span></div>` : ''}
+    ${b02 ? `<div>NCF: <span style="text-decoration:underline">${b02}</span></div>` : ''}
+    ${isQuote ? `<div class="bold text-center mt-2">-- COTIZACIÓN --</div>` : ''}
+  </div>
+
+  <table>
     <thead>
-      <tr>
-        <th style="width:15%">Cant</th>
-        <th style="width:50%">Desc</th>
-        <th class="text-right" style="width:35%">Importe</th>
+      <tr style="border-top:1px dashed #000; border-bottom:1px dashed #000;">
+        <th style="text-align:left; width:50%">DESCRIPCIÓN</th>
+        <th style="text-align:center; width:20%">CANT.</th>
+        <th style="text-align:right; width:30%">VALOR</th>
       </tr>
     </thead>
     <tbody>
       ${items.map(item => `
       <tr>
-        <td>${item.cantidad}</td>
-        <td>
-          <span class="item-name">${item.producto_nombre}</span>
-          ${item.descuento_porcentaje > 0 ? `<div style="font-size:0.9em">- Desc ${item.descuento_porcentaje}%</div>` : ''}
-        </td>
+        <td colspan="3">${item.producto_nombre}</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td class="text-center">${item.cantidad}</td>
         <td class="text-right">${formatCurrency(item.importe, symbol, 0).replace(symbol,'').trim()}</td>
       </tr>
       `).join('')}
     </tbody>
   </table>
 
-  <div class="border-top border-bottom">
-    <table style="width:100%">
-      <tr>
-        <td>Subtotal:</td>
-        <td class="text-right">${formatCurrency(doc.subtotal, symbol, 0)}</td>
-      </tr>
-      ${doc.descuento_total > 0 ? `
-      <tr>
-        <td>Descuento:</td>
-        <td class="text-right">- ${formatCurrency(doc.descuento_total, symbol, 0)}</td>
-      </tr>` : ''}
-      ${doc.impuesto_monto > 0 ? `
-      <tr>
-        <td>${impName} (${impPct}%):</td>
-        <td class="text-right">${formatCurrency(doc.impuesto_monto, symbol, 0)}</td>
-      </tr>` : ''}
-      <tr>
-        <td class="bold" style="font-size:1.1em">TOTAL:</td>
-        <td class="text-right bold" style="font-size:1.1em">${formatCurrency(doc.total, symbol, 0)}</td>
-      </tr>
-    </table>
+  <div class="divider"></div>
+
+  <div class="text-center bold mb-2" style="font-size:1.1em; margin-top:20px;">
+    TOTAL ${symbol} ${formatCurrency(doc.total, symbol, 0).replace(symbol,'').trim()}.-
   </div>
 
-  ${(!isQuote && doc.monto_recibido > doc.total) ? `
-  <table style="width:100%" class="mb-2">
-    <tr>
-      <td>Recibido:</td>
-      <td class="text-right">${formatCurrency(doc.monto_recibido, symbol, 0)}</td>
-    </tr>
-    <tr>
-      <td class="bold">Devuelta:</td>
-      <td class="text-right bold">${formatCurrency(doc.cambio, symbol, 0)}</td>
-    </tr>
-  </table>` : ''}
-
-  <div class="text-center mb-2" style="font-size:0.9em">
-    ${config?.mensaje_ticket ? config.mensaje_ticket.replace(/\\n/g, '<br>') : '¡Gracias por preferirnos!'}
+  <div class="signatures">
+    <div class="sig-line">FACTURADO</div>
+    <div class="sig-line">RECIBIDO</div>
   </div>
 </body>
 </html>`

@@ -127,21 +127,21 @@ function productRowHTML(p) {
   const cat    = allCategories.find(c => c.id === p.categoria_id)
   return `
   <tr style="${!p.activo ? 'opacity:0.55' : ''}">
-    <td>
+    <td data-label="Producto">
       <div style="font-weight:var(--font-medium)">${p.nombre}</div>
       ${p.codigo_barras ? `<div style="font-size:var(--text-xs);color:var(--text-muted);font-family:monospace">${p.codigo_barras}</div>` : ''}
     </td>
-    <td style="font-family:monospace;font-size:var(--text-xs);color:var(--text-muted)">${p.codigo || '—'}</td>
-    <td><span class="badge badge-gray">${cat?.nombre || 'General'}</span></td>
-    <td class="text-right text-muted">${formatCurrency(p.precio_compra, symbol)}</td>
-    <td class="text-right" style="font-weight:var(--font-semibold);color:var(--accent)">${formatCurrency(p.precio_venta, symbol)}</td>
-    <td class="text-center">
+    <td data-label="Código" style="font-family:monospace;font-size:var(--text-xs);color:var(--text-muted)">${p.codigo || '—'}</td>
+    <td data-label="Categoría"><span class="badge badge-gray">${cat?.nombre || 'General'}</span></td>
+    <td data-label="Costo" class="text-right text-muted">${formatCurrency(p.precio_compra, symbol)}</td>
+    <td data-label="Precio" class="text-right" style="font-weight:var(--font-semibold);color:var(--accent)">${formatCurrency(p.precio_venta, symbol)}</td>
+    <td data-label="Stock" class="text-center">
       <span class="badge ${getStockBadgeClass(status)}">${p.cantidad} ${p.unidad_medida || ''}</span>
     </td>
-    <td class="text-center">
+    <td data-label="Estado" class="text-center">
       <span class="badge ${p.activo ? 'badge-success' : 'badge-gray'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
     </td>
-    <td>
+    <td data-label="Acciones">
       <div class="td-actions">
         <button class="btn btn-icon btn-ghost btn-sm" data-prod-stock="${p.id}" title="Ajustar stock">
           <i class="ph ph-arrow-up-down"></i>

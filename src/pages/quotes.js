@@ -12,7 +12,7 @@ import {
 import toast from '../components/toast.js'
 import modal from '../components/modal.js'
 import { initProductSearch, productSearchHTML } from '../components/product-search.js'
-import { printTicket, downloadTicketPDF } from '../utils/print.js'
+import { printTicket, downloadTicketPDF } from '../utils/print.js?v=20260718-3'
 
 let currentItems     = []
 let selectedCustomer = null
@@ -139,16 +139,16 @@ function renderQuoteRows(cotizaciones, symbol) {
     const isExpired  = c.fecha_vencimiento && new Date(c.fecha_vencimiento) < new Date() && !['convertida','rechazada'].includes(c.estado)
     return `
     <tr>
-      <td style="font-weight:600;font-family:monospace">${c.numero}</td>
-      <td>${clienteNom}</td>
-      <td class="text-right" style="font-weight:600;color:var(--accent)">${formatCurrency(c.total, symbol)}</td>
-      <td><span class="badge ${estado.class}">${estado.label}</span></td>
-      <td style="color:${isExpired ? 'var(--danger)' : 'var(--text-muted)'}">
+      <td data-label="No." style="font-weight:600;font-family:monospace">${c.numero}</td>
+      <td data-label="Cliente">${clienteNom}</td>
+      <td data-label="Total" class="text-right" style="font-weight:600;color:var(--accent)">${formatCurrency(c.total, symbol)}</td>
+      <td data-label="Estado"><span class="badge ${estado.class}">${estado.label}</span></td>
+      <td data-label="Vence" style="color:${isExpired ? 'var(--danger)' : 'var(--text-muted)'}">
         ${c.fecha_vencimiento ? formatDateShort(c.fecha_vencimiento) : '—'}
         ${isExpired ? '<span style="font-size:9px"> (Vencida)</span>' : ''}
       </td>
-      <td style="font-size:var(--text-xs);color:var(--text-muted)">${formatDate(c.created_at, false)}</td>
-      <td>
+      <td data-label="Fecha" style="font-size:var(--text-xs);color:var(--text-muted)">${formatDate(c.created_at, false)}</td>
+      <td data-label="Acciones">
         <div class="td-actions">
           ${!['convertida'].includes(c.estado) ? `
           <button class="btn btn-icon btn-ghost btn-sm" data-edit-q="${c.id}" title="Editar">
@@ -225,7 +225,7 @@ function showNewQuote(quote = null) {
   const symbol = getSymbol()
 
   document.getElementById('quotes-content').innerHTML = `
-<div class="grid gap-6" style="grid-template-columns:1fr 320px;align-items:start;">
+<div class="layout-with-sidebar">
 
   <div style="display:flex;flex-direction:column;gap:var(--space-4)">
     ${productSearchHTML('quote-product-search')}

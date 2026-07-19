@@ -11,7 +11,7 @@ import {
 import toast from '../components/toast.js'
 import modal from '../components/modal.js'
 import { initProductSearch, productSearchHTML } from '../components/product-search.js'
-import { printTicket, downloadTicketPDF } from '../utils/print.js'
+import { printTicket, downloadTicketPDF } from '../utils/print.js?v=20260718-3'
 
 // ============================================================
 // ESTADO LOCAL DEL MÓDULO
@@ -295,7 +295,7 @@ function showCheckoutModal() {
 
         <div>
           <label style="margin-bottom: var(--space-2); display:block; font-size:var(--text-sm); color:var(--text-secondary)">Método de Pago</label>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2);">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: var(--space-2);">
             ${FORMAS_PAGO.map(f => `
             <div class="payment-option">
               <input type="radio" name="modal-pago" id="modal-pago-${f.value}" value="${f.value}" ${f.value === 'efectivo' ? 'checked' : ''} />
@@ -611,14 +611,14 @@ function renderInvoiceRows(facturas, symbol, config) {
     const clienteNombre = f.clientes?.nombre || f.cliente_nombre || 'Consumidor Final'
     return `
     <tr>
-      <td style="font-weight:var(--font-semibold);font-family:monospace">${f.numero}</td>
-      <td style="font-family:monospace;font-size:var(--text-xs);color:var(--text-muted)">${f.numero_b02 || '—'}</td>
-      <td>${clienteNombre}</td>
-      <td>${getPagoLabel(f.forma_pago)}</td>
-      <td class="text-right" style="font-weight:600;color:var(--accent)">${formatCurrency(f.total, symbol)}</td>
-      <td><span class="badge ${estado.class}">${estado.label}</span></td>
-      <td style="font-size:var(--text-xs);color:var(--text-muted)">${formatDate(f.created_at, true)}</td>
-      <td>
+      <td data-label="Número" style="font-weight:var(--font-semibold);font-family:monospace">${f.numero}</td>
+      <td data-label="Control B02" style="font-family:monospace;font-size:var(--text-xs);color:var(--text-muted)">${f.numero_b02 || '—'}</td>
+      <td data-label="Cliente">${clienteNombre}</td>
+      <td data-label="Pago">${getPagoLabel(f.forma_pago)}</td>
+      <td data-label="Total" class="text-right" style="font-weight:600;color:var(--accent)">${formatCurrency(f.total, symbol)}</td>
+      <td data-label="Estado"><span class="badge ${estado.class}">${estado.label}</span></td>
+      <td data-label="Fecha" style="font-size:var(--text-xs);color:var(--text-muted)">${formatDate(f.created_at, true)}</td>
+      <td data-label="Acciones">
         <div class="td-actions">
           <button class="btn btn-icon btn-ghost btn-sm" data-reprint="${f.id}" title="Imprimir">
             <i class="ph ph-printer"></i>
