@@ -3,7 +3,7 @@
 // Conectado a Supabase: RPC dashboard_metricas()
 
 import { AppState } from '../main.js'
-import { supabase } from '../supabase.js?v=20260718-1'
+import { supabase } from '../supabase.js?v=20260718-2'
 import { formatCurrency, formatRelativeTime } from '../utils/formatting.js'
 
 export async function renderDashboard() {

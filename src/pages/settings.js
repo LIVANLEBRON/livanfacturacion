@@ -2,7 +2,7 @@
 // Módulo de Configuración — Conectado a Supabase
 
 import { AppState } from '../main.js'
-import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-1'
+import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-2'
 import toast from '../components/toast.js'
 import modal from '../components/modal.js'
 

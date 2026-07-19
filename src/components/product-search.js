@@ -1,7 +1,7 @@
 // src/components/product-search.js
 // Buscador de productos para Facturación y Cotizaciones — Conectado a Supabase
 
-import { supabase } from '../supabase.js?v=20260718-1'
+import { supabase } from '../supabase.js?v=20260718-2'
 import { formatCurrency } from '../utils/formatting.js'
 
 let searchDebounce = null

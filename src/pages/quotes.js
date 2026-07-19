@@ -3,7 +3,7 @@
 // RPCs: crear_cotizacion, convertir_cotizacion_a_factura
 
 import { AppState } from '../main.js'
-import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-1'
+import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-2'
 import {
   formatCurrency, formatDate, formatDateShort, calcImporte,
   calcFacturaTotals, genId, todayISO, futureDateISO,

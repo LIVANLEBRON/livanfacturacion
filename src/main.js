@@ -2,7 +2,7 @@
 // Bootstrap principal — Comercializadora Bao
 // Integración Supabase real — API v1
 
-import { supabase, DEMO_MODE, demoData, parseSupabaseError } from './supabase.js?v=20260718-1'
+import { supabase, DEMO_MODE, demoData, parseSupabaseError } from './supabase.js?v=20260718-2'
 import { registerRoutes, startRouter, onNavigation } from './router.js'
 import toast from './components/toast.js'
 

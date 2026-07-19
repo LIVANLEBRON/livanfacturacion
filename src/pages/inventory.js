@@ -2,7 +2,7 @@
 // Módulo de Inventario — Conectado a Supabase
 
 import { AppState } from '../main.js'
-import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-1'
+import { supabase, parseSupabaseError } from '../supabase.js?v=20260718-2'
 import { formatCurrency, formatDate, getStockStatus, getStockLabel, getStockBadgeClass } from '../utils/formatting.js'
 import { validateProducto, showFormErrors, clearFormErrors } from '../utils/validation.js'
 import toast from '../components/toast.js'
