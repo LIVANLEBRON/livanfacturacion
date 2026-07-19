@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistema de gestión de inventario, facturación y cotizaciones para Comercializadora Bao" />
+  <title>Comercializadora Bao — Sistema de Gestión</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="src/styles/index.css" />
+  <link rel="stylesheet" href="src/styles/components.css" />
+  <link rel="stylesheet" href="src/styles/print.css" media="print" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="logodesistema.png" />
+</head>
+<body>
+
+  <!-- APP SHELL -->
+  <div id="app">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="login-screen hidden">
+      <div class="login-container">
+        <div class="login-logo">
+          <img src="logodesistema.png" alt="Comercializadora Bao" />
+        </div>
+        <div class="login-card glass-card">
+          <h1 class="login-title">Iniciar Sesión</h1>
+          <p class="login-subtitle">Sistema de Gestión Comercial</p>
+
+          <form id="login-form" class="login-form">
+            <div class="form-group">
+              <label for="login-email">Correo electrónico</label>
+              <div class="input-icon-wrap">
+                <i class="ph ph-envelope"></i>
+                <input type="email" id="login-email" placeholder="usuario@empresa.com" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="login-password">Contraseña</label>
+              <div class="input-icon-wrap">
+                <i class="ph ph-lock"></i>
+                <input type="password" id="login-password" placeholder="••••••••" required />
+                <button type="button" class="btn-show-pass" id="toggle-password">
+                  <i class="ph ph-eye" id="pass-icon"></i>
+                </button>
+              </div>
+            </div>
+            <div id="login-error" class="form-error hidden"></div>
+            <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+              <span id="login-btn-text">Entrar</span>
+              <span id="login-spinner" class="spinner hidden"></span>
+            </button>
+          </form>
+        </div>
+        <p class="login-version">Comercializadora Bao v1.0</p>
+      </div>
+    </div>
+
+    <!-- MAIN LAYOUT -->
+    <div id="main-layout" class="main-layout hidden">
+
+      <!-- SIDEBAR -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <img src="logodesistema.png" alt="Bao" class="sidebar-logo" id="sidebar-logo" />
+          <button class="sidebar-toggle" id="sidebar-toggle" title="Contraer menú">
+            <i class="ph ph-sidebar-simple"></i>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="#/dashboard" class="nav-item" id="nav-dashboard" data-page="dashboard">
+            <i class="ph ph-house-simple"></i>
+            <span class="nav-label">Inicio</span>
+          </a>
+          <a href="#/inventory" class="nav-item" id="nav-inventory" data-page="inventory">
+            <i class="ph ph-package"></i>
+            <span class="nav-label">Inventario</span>
+          </a>
+          <a href="#/billing" class="nav-item" id="nav-billing" data-page="billing">
+            <i class="ph ph-receipt"></i>
+            <span class="nav-label">Facturación</span>
+          </a>
+          <a href="#/quotes" class="nav-item" id="nav-quotes" data-page="quotes">
+            <i class="ph ph-files"></i>
+            <span class="nav-label">Cotizaciones</span>
+          </a>
+          <a href="#/customers" class="nav-item" id="nav-customers" data-page="customers">
+            <i class="ph ph-users"></i>
+            <span class="nav-label">Clientes</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="#/settings" class="nav-item" id="nav-settings" data-page="settings">
+            <i class="ph ph-gear"></i>
+            <span class="nav-label">Configuración</span>
+          </a>
+          <button class="nav-item nav-logout" id="logout-btn">
+            <i class="ph ph-sign-out"></i>
+            <span class="nav-label">Salir</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main id="main-content" class="main-content">
+        <!-- TOPBAR -->
+        <header class="topbar" id="topbar">
+          <button class="topbar-menu-btn" id="mobile-menu-btn">
+            <i class="ph ph-list"></i>
+          </button>
+          <div class="topbar-title" id="topbar-title">Inicio</div>
+          <div class="topbar-actions">
+            <div class="topbar-user" id="topbar-user">
+              <div class="user-avatar" id="user-avatar-icon">
+                <i class="ph ph-user"></i>
+              </div>
+              <span class="user-name" id="user-name-display">Usuario</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- PAGE CONTENT -->
+        <div id="page-content" class="page-content">
+          <!-- Pages inject here -->
+        </div>
+      </main>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+      <a href="#/dashboard" class="mobile-nav-item" data-page="dashboard">
+        <i class="ph ph-house-simple"></i>
+        <span>Inicio</span>
+      </a>
+      <a href="#/inventory" class="mobile-nav-item" data-page="inventory">
+        <i class="ph ph-package"></i>
+        <span>Inventario</span>
+      </a>
+      <a href="#/billing" class="mobile-nav-item mobile-nav-center" data-page="billing">
+        <i class="ph ph-receipt"></i>
+        <span>Factura</span>
+      </a>
+      <a href="#/quotes" class="mobile-nav-item" data-page="quotes">
+        <i class="ph ph-files"></i>
+        <span>Cotiz.</span>
+      </a>
+      <a href="#/customers" class="mobile-nav-item" data-page="customers">
+        <i class="ph ph-users"></i>
+        <span>Clientes</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- GLOBAL MODAL -->
+  <div id="global-modal" class="modal-overlay hidden">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title"></h3>
+        <button class="modal-close" id="modal-close"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- TICKET PRINT AREA (hidden, solo para print) -->
+  <div id="ticket-print-area" class="ticket-print-area hidden"></div>
+
+  <!-- Scripts (ES Modules) -->
+  <script type="module" src="src/main.js?v=20260718-1"></script>
+</body>
+</html>
