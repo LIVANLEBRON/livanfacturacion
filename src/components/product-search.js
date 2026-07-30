@@ -12,7 +12,7 @@ export function productSearchHTML(id) {
     <div class="search-input-wrap" style="width:100%">
       <i class="ph ph-magnifying-glass"></i>
       <input type="text" id="${id}-input" class="product-search-input"
-        placeholder="Buscar producto por nombre, código o código de barras... (F2)" autocomplete="off" />
+        placeholder="Buscar producto por nombre... (F2)" autocomplete="off" />
       <div class="shortcut-hint">F2</div>
     </div>
     <div id="${id}-results" class="product-search-results hidden"></div>
@@ -85,12 +85,11 @@ export function initProductSearch({ containerId, symbol = 'RD$', onSelect }) {
   // Funciones internas
   async function fetchProducts(query) {
     try {
-      const q = query.toLowerCase()
       const { data, error } = await supabase
         .from('productos')
-        .select('id, nombre, codigo, codigo_barras, precio_venta, cantidad, unidad_medida, activo')
+        .select('id, nombre, precio_compra, precio_venta, cantidad_almacen, activo')
         .eq('activo', true)
-        .or(`nombre.ilike.%${q}%,codigo.ilike.%${q}%,codigo_barras.ilike.%${q}%`)
+        .ilike('nombre', `%${query}%`)
         .limit(10)
 
       if (error) throw error
@@ -108,21 +107,16 @@ export function initProductSearch({ containerId, symbol = 'RD$', onSelect }) {
     }
 
     results.innerHTML = products.map((p, idx) => {
-      const isOut = p.cantidad <= 0
+      const isOut = p.cantidad_almacen <= 0
       return `
       <div class="search-result-item" data-idx="${idx}">
         <div class="search-result-info">
           <div class="search-result-name">${highlightText(p.nombre, query)}</div>
-          <div class="search-result-code">
-            ${p.codigo ? highlightText(p.codigo, query) : ''}
-            ${p.codigo && p.codigo_barras ? ' · ' : ''}
-            ${p.codigo_barras ? `<i class="ph ph-barcode"></i> ${highlightText(p.codigo_barras, query)}` : ''}
-          </div>
         </div>
         <div class="search-result-meta text-right">
           <div class="search-result-price">${formatCurrency(p.precio_venta, symbol)}</div>
           <div class="search-result-stock ${isOut ? 'out' : ''}">
-            ${isOut ? 'Agotado' : `${p.cantidad} ${p.unidad_medida || 'uds'}`}
+            ${isOut ? 'Agotado' : `${p.cantidad_almacen} uds`}
           </div>
         </div>
       </div>`

@@ -10,8 +10,8 @@ import {
 } from '../utils/formatting.js'
 import toast from '../components/toast.js'
 import modal from '../components/modal.js'
-import { initProductSearch, productSearchHTML } from '../components/product-search.js'
-import { printTicket, downloadTicketPDF } from '../utils/print.js?v=20260718-3'
+import { initProductSearch, productSearchHTML } from '../components/product-search.js?v=20260730-1'
+import { showThermalPreview, downloadTicketPDF } from '../utils/print.js?v=20260730-2'
 
 // ============================================================
 // ESTADO LOCAL DEL MÓDULO
@@ -70,7 +70,7 @@ function showNewInvoice() {
   const impNombre = config?.impuesto_nombre || 'ITBIS'
 
   document.getElementById('billing-content').innerHTML = `
-<div style="max-width: 600px; margin: 0 auto; padding-bottom: 90px; animation:fadeInUp 0.4s ease">
+<div style="max-width: 600px; margin: 0 auto; padding-bottom: 110px; animation:fadeInUp 0.4s ease">
   <div style="position: sticky; top: var(--topbar-height); z-index: 10; background: var(--bg-base); padding: var(--space-3) 0;">
     ${productSearchHTML('billing-product-search')}
   </div>
@@ -89,14 +89,23 @@ function showNewInvoice() {
     </div>
   </div>
 
-  <div style="position: fixed; bottom: var(--mobile-nav-height); left: 0; right: 0; background: var(--bg-card); border-top: 1px solid var(--border); padding: var(--space-3); z-index: 20; box-shadow: 0 -4px 15px rgba(0,0,0,0.3);">
-    <div style="max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
-      <div style="display:flex; flex-direction:column;">
-        <span style="font-size: var(--text-xs); color: var(--text-muted); text-transform:uppercase; font-weight:700">Total Factura</span>
+  <div style="
+    position: fixed;
+    bottom: var(--mobile-nav-height);
+    left: 0; right: 0;
+    background: var(--bg-card);
+    border-top: 2px solid var(--border);
+    padding: var(--space-3) var(--space-4);
+    z-index: 20;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.10);
+  ">
+    <div style="max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);">
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <span style="font-size: var(--text-xs); color: var(--text-muted); text-transform:uppercase; font-weight:700; letter-spacing:0.05em;">Total Factura</span>
         <span id="floating-total" style="font-size: var(--text-2xl); font-weight: 800; color: var(--accent); line-height: 1;">${symbol} 0.00</span>
       </div>
-      <button class="btn btn-accent btn-xl" id="btn-checkout" style="flex: 1; justify-content: center;">
-        <i class="ph ph-receipt"></i> Facturar
+      <button class="btn btn-accent" id="btn-checkout" style="flex: 1; justify-content: center; min-height: 58px; font-size: 1.1rem; font-weight: 700; border-radius: 14px;">
+        <i class="ph ph-receipt" style="font-size:1.4rem;"></i> Facturar
       </button>
     </div>
   </div>
@@ -133,7 +142,7 @@ function addProductToInvoice(product) {
     existing.importe = calcImporte(existing.cantidad, existing.precio_unitario, existing.descuento_porcentaje)
     toast.info(`"${product.nombre}" → cantidad: ${existing.cantidad}`)
   } else {
-    if (!config?.permitir_inventario_negativo && product.cantidad <= 0) {
+    if (!config?.permitir_inventario_negativo && product.cantidad_almacen <= 0) {
       toast.error(`"${product.nombre}" está agotado.`, 'Sin stock')
       return
     }
@@ -141,14 +150,13 @@ function addProductToInvoice(product) {
       _id:                  genId(),
       producto_id:          product.id,
       producto_nombre:      product.nombre,
-      producto_codigo:      product.codigo || '',
       cantidad:             1,
+      precio_compra_unitario: product.precio_compra,
       precio_unitario:      product.precio_venta,
       descuento_porcentaje: 0,
       descuento_monto:      0,
       importe:              product.precio_venta,
-      stock_disponible:     product.cantidad,
-      unidad_medida:        product.unidad_medida || '',
+      stock_disponible:     product.cantidad_almacen,
     })
   }
   renderInvoiceLines()
@@ -320,8 +328,8 @@ function showCheckoutModal() {
     `,
     buttons: [
       { label: 'Cancelar', class: 'btn-secondary', onClick: () => modal.close() },
-      { label: 'Solo Guardar', class: 'btn-primary', id: 'modal-btn-save', onClick: () => saveInvoice(false, false) },
-      { label: 'Guardar e Imprimir', class: 'btn-accent', id: 'modal-btn-print', onClick: () => saveInvoice(true, false) }
+      { label: 'Solo Guardar', class: 'btn-primary', id: 'modal-btn-save', onClick: () => saveInvoice(false) },
+      { label: 'Guardar e Imprimir', class: 'btn-accent', id: 'modal-btn-print', onClick: () => saveInvoice(true) }
     ]
   })
 
@@ -377,7 +385,7 @@ function showCheckoutModal() {
 // ============================================================
 // GUARDAR FACTURA — RPC crear_factura
 // ============================================================
-async function saveInvoice(print = false, pdf = false) {
+async function saveInvoice(print = false) {
   if (currentItems.length === 0) {
     toast.error('Agrega al menos un producto.')
     return
@@ -434,10 +442,10 @@ async function saveInvoice(print = false, pdf = false) {
     // Obtener datos completos para el ticket
     const facturaCompleta = await getFacturaCompleta(result.factura_id)
 
-    if (print) {
-      setTimeout(() => printTicket(facturaCompleta, config), 300)
-    } else if (pdf) {
-      downloadTicketPDF(facturaCompleta, config)
+    if (!facturaCompleta) {
+      toast.warning(`La factura ${result.numero} quedó guardada. Puedes abrirla desde el historial.`)
+    } else if (print) {
+      showThermalPreview(facturaCompleta, config)
     } else {
       showPostSaveModal(facturaCompleta, config)
     }
@@ -454,13 +462,15 @@ async function saveInvoice(print = false, pdf = false) {
 
 async function getFacturaCompleta(facturaId) {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('facturas')
       .select('*, factura_items(*), clientes(nombre, telefono)')
       .eq('id', facturaId)
       .single()
+    if (error) throw error
     return data
-  } catch {
+  } catch (err) {
+    console.error('[factura completa]', err)
     return null
   }
 }
@@ -496,8 +506,8 @@ function showPostSaveModal(factura, config) {
     </div>`,
     buttons: [
       { label: 'Cerrar',          class: 'btn-secondary', onClick: () => modal.close() },
-      { label: '🖨️ Imprimir',    class: 'btn btn-primary', onClick: () => { modal.close(); printTicket(factura, config) } },
-      { label: '📄 PDF',          class: 'btn btn-accent',  onClick: () => { modal.close(); downloadTicketPDF(factura, config) } },
+      { label: 'Vista previa e imprimir', class: 'btn-primary', onClick: () => showThermalPreview(factura, config) },
+      { label: 'Descargar PDF', class: 'btn-accent', onClick: () => downloadPDF(factura, config) },
     ]
   })
 }
@@ -602,10 +612,10 @@ function renderInvoiceRows(facturas, symbol, config) {
       <td data-label="Fecha" style="font-size:var(--text-xs);color:var(--text-muted)">${formatDate(f.created_at, true)}</td>
       <td data-label="Acciones">
         <div class="td-actions">
-          <button class="btn btn-icon btn-ghost btn-sm" data-reprint="${f.id}" title="Imprimir">
+          <button class="btn btn-icon btn-ghost btn-sm" data-reprint="${f.id}" title="Vista previa e imprimir">
             <i class="ph ph-printer"></i>
           </button>
-          <button class="btn btn-icon btn-ghost btn-sm" data-pdf="${f.id}" title="PDF">
+          <button class="btn btn-icon btn-ghost btn-sm" data-pdf="${f.id}" title="Descargar PDF">
             <i class="ph ph-file-pdf"></i>
           </button>
           ${f.estado === 'activa' ? `
@@ -622,13 +632,13 @@ function attachInvoiceListEvents(facturas, config) {
   document.querySelectorAll('[data-reprint]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const f = await getFacturaCompleta(btn.dataset.reprint)
-      if (f) printTicket(f, config)
+      if (f) showThermalPreview(f, config)
     })
   })
   document.querySelectorAll('[data-pdf]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const f = await getFacturaCompleta(btn.dataset.pdf)
-      if (f) downloadTicketPDF(f, config)
+      if (f) downloadPDF(f, config)
     })
   })
   document.querySelectorAll('[data-cancel]').forEach(btn => {
@@ -637,6 +647,14 @@ function attachInvoiceListEvents(facturas, config) {
       if (f) confirmCancelInvoice(f)
     })
   })
+}
+
+function downloadPDF(factura, config) {
+  try {
+    downloadTicketPDF(factura, config)
+  } catch (err) {
+    toast.error(err.message || 'No se pudo descargar el PDF')
+  }
 }
 
 // ============================================================

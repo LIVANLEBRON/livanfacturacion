@@ -9,9 +9,8 @@ import toast from '../components/toast.js'
 import modal from '../components/modal.js'
 
 let allProducts    = []
-let allCategories  = []
 let filteredProducts = []
-let viewMode       = 'table'
+let viewMode       = 'list'
 let currentFilter  = 'all'
 let searchQuery    = ''
 
@@ -25,10 +24,7 @@ export async function renderInventory() {
   const content = document.getElementById('page-content')
   content.innerHTML = `<div class="loading-screen"><div class="spinner spinner-lg"></div></div>`
 
-  // Cargar datos en paralelo
-  const [prods, cats] = await Promise.all([loadProducts(), loadCategories()])
-  allProducts   = prods
-  allCategories = cats
+  allProducts = await loadProducts()
   filteredProducts = [...allProducts]
 
   content.innerHTML = `
@@ -39,31 +35,53 @@ export async function renderInventory() {
       <p class="page-subtitle" id="prod-count">${allProducts.length} producto(s)</p>
     </div>
     <div class="page-header-actions">
-      <button class="btn btn-secondary btn-icon" id="toggle-view" title="Cambiar vista">
+      <button class="btn btn-secondary btn-icon" id="toggle-view" title="Cambiar vista" style="display:none">
         <i class="ph ph-squares-four"></i>
       </button>
-      <button class="btn btn-accent" id="btn-new-product" data-action="new-product">
+      <button class="btn btn-accent d-mobile-hidden" id="btn-new-product" data-action="new-product">
         <i class="ph ph-plus"></i>
-        <span class="d-mobile-hidden">Nuevo Producto</span>
+        Nuevo Producto
       </button>
     </div>
   </div>
 
   <div class="filter-bar">
-    <div class="search-input-wrap" style="flex:1;min-width:200px;max-width:400px">
+    <div class="search-input-wrap" style="width:100%">
       <i class="ph ph-magnifying-glass"></i>
-      <input type="text" id="product-search-filter" placeholder="Buscar nombre, código, código de barras..." value="${searchQuery}" />
+      <input type="text" id="product-search-filter" placeholder="Buscar por nombre..." value="${searchQuery}" style="font-size:1rem" />
     </div>
     <div class="filter-group">
-      <span class="filter-label">Filtrar:</span>
+      <span class="filter-label">Ver:</span>
       <button class="btn btn-sm ${currentFilter==='all'    ? 'btn-primary'   : 'btn-secondary'}" data-filter="all">Todos</button>
       <button class="btn btn-sm ${currentFilter==='active' ? 'btn-primary'   : 'btn-secondary'}" data-filter="active">Activos</button>
-      <button class="btn btn-sm ${currentFilter==='low'    ? 'btn-primary'   : 'btn-secondary'}" data-filter="low">Poco stock</button>
       <button class="btn btn-sm ${currentFilter==='out'    ? 'btn-danger'    : 'btn-secondary'}" data-filter="out">Agotados</button>
     </div>
   </div>
 
   <div id="products-container"></div>
+
+  <!-- FAB Nuevo Producto (solo móvil) -->
+  <button id="btn-new-product-mobile" style="
+    display:none;
+    position:fixed;
+    bottom:calc(var(--mobile-nav-height) + 16px);
+    right:16px;
+    z-index:50;
+    background:var(--accent);
+    color:white;
+    border:none;
+    border-radius:28px;
+    padding:14px 20px;
+    font-size:1rem;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 4px 16px rgba(22,163,74,0.4);
+    align-items:center;
+    gap:8px;
+  ">
+    <i class="ph ph-plus" style="font-size:1.25rem"></i>
+    Nuevo Producto
+  </button>
 </div>`
 
   renderProducts()
@@ -83,13 +101,20 @@ function renderProducts() {
   const countEl = document.getElementById('prod-count')
   if (countEl) countEl.textContent = `${filteredProducts.length} de ${allProducts.length} producto(s)`
 
+  // Mostrar/ocultar FAB móvil
+  const fab = document.getElementById('btn-new-product-mobile')
+  if (fab) {
+    fab.style.display = window.innerWidth <= 768 ? 'flex' : 'none'
+    fab.onclick = () => openProductForm()
+  }
+
   if (filteredProducts.length === 0) {
     container.innerHTML = `
     <div class="empty-state">
       <div class="empty-state-icon"><i class="ph ph-package"></i></div>
       <h3>Sin productos</h3>
       <p>No hay productos con ese filtro. Agrega uno para comenzar.</p>
-      <button class="btn btn-accent" id="btn-empty-new"><i class="ph ph-plus"></i> Agregar Producto</button>
+      <button class="btn btn-accent btn-lg" id="btn-empty-new" style="margin-top:8px"><i class="ph ph-plus"></i> Agregar Producto</button>
     </div>`
     document.getElementById('btn-empty-new')?.addEventListener('click', () => openProductForm())
     return
@@ -98,88 +123,62 @@ function renderProducts() {
   if (viewMode === 'cards') {
     container.innerHTML = `<div class="grid grid-auto gap-4">${filteredProducts.map(productCardHTML).join('')}</div>`
   } else {
-    container.innerHTML = `
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th>Código</th>
-            <th>Categoría</th>
-            <th class="text-right">Costo</th>
-            <th class="text-right">Precio</th>
-            <th class="text-center">Stock</th>
-            <th class="text-center">Estado</th>
-            <th class="text-right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>${filteredProducts.map(productRowHTML).join('')}</tbody>
-      </table>
-    </div>`
+    // Lista compacta (default) — funciona bien en móvil y desktop
+    container.innerHTML = `<div class="product-list">${filteredProducts.map(productListItemHTML).join('')}</div>`
   }
 
   attachProductEvents(container)
 }
 
 function productRowHTML(p) {
+  // Mantener como fallback para compatibilidad
+  return productListItemHTML(p)
+}
+
+function productListItemHTML(p) {
   const symbol = getSymbol()
-  const status = getStockStatus(p.cantidad, p.existencia_minima)
-  const cat    = allCategories.find(c => c.id === p.categoria_id)
+  const status = getStockStatus(p.cantidad_almacen, 0)
+  const stockBadge = `<span class="badge ${getStockBadgeClass(status)}">${p.cantidad_almacen}</span>`
   return `
-  <tr style="${!p.activo ? 'opacity:0.55' : ''}">
-    <td data-label="Producto">
-      <div style="font-weight:var(--font-medium)">${p.nombre}</div>
-      ${p.codigo_barras ? `<div style="font-size:var(--text-xs);color:var(--text-muted);font-family:monospace">${p.codigo_barras}</div>` : ''}
-    </td>
-    <td data-label="Código" style="font-family:monospace;font-size:var(--text-xs);color:var(--text-muted)">${p.codigo || '—'}</td>
-    <td data-label="Categoría"><span class="badge badge-gray">${cat?.nombre || 'General'}</span></td>
-    <td data-label="Costo" class="text-right text-muted">${formatCurrency(p.precio_compra, symbol)}</td>
-    <td data-label="Precio" class="text-right" style="font-weight:var(--font-semibold);color:var(--accent)">${formatCurrency(p.precio_venta, symbol)}</td>
-    <td data-label="Stock" class="text-center">
-      <span class="badge ${getStockBadgeClass(status)}">${p.cantidad} ${p.unidad_medida || ''}</span>
-    </td>
-    <td data-label="Estado" class="text-center">
-      <span class="badge ${p.activo ? 'badge-success' : 'badge-gray'}">${p.activo ? 'Activo' : 'Inactivo'}</span>
-    </td>
-    <td data-label="Acciones">
-      <div class="td-actions">
-        <button class="btn btn-icon btn-ghost btn-sm" data-prod-stock="${p.id}" title="Ajustar stock">
-          <i class="ph ph-arrow-up-down"></i>
-        </button>
-        <button class="btn btn-icon btn-ghost btn-sm" data-prod-history="${p.id}" title="Historial">
-          <i class="ph ph-clock-countdown"></i>
-        </button>
-        <button class="btn btn-icon btn-ghost btn-sm" data-prod-edit="${p.id}" title="Editar">
-          <i class="ph ph-pencil-simple"></i>
-        </button>
-        <button class="btn btn-icon btn-ghost btn-sm" data-prod-toggle="${p.id}" title="${p.activo ? 'Desactivar' : 'Activar'}">
-          <i class="ph ph-${p.activo ? 'eye-slash' : 'eye'}"></i>
-        </button>
-      </div>
-    </td>
-  </tr>`
+  <div class="product-list-item ${!p.activo ? 'inactive' : ''}">
+    <div class="product-list-info">
+      <div class="product-list-name">${p.nombre}</div>
+      <div class="product-list-sub">Cantidad en almacén</div>
+    </div>
+    <div class="product-list-price">${formatCurrency(p.precio_venta, symbol)}</div>
+    <div class="product-list-stock">${stockBadge}</div>
+    <div class="product-list-actions">
+      <button class="btn btn-icon btn-ghost" data-prod-stock="${p.id}" title="Ajustar stock" style="color:var(--primary)">
+        <i class="ph ph-arrow-up-down"></i>
+      </button>
+      <button class="btn btn-icon btn-ghost" data-prod-edit="${p.id}" title="Editar" style="color:var(--text-secondary)">
+        <i class="ph ph-pencil-simple"></i>
+      </button>
+      ${p.activo ? `
+      <button class="btn btn-icon btn-ghost" data-prod-delete="${p.id}" title="Eliminar" style="color:var(--danger)">
+        <i class="ph ph-trash"></i>
+      </button>` : ''}
+    </div>
+  </div>`
 }
 
 function productCardHTML(p) {
   const symbol  = getSymbol()
-  const status  = getStockStatus(p.cantidad, p.existencia_minima)
-  const fillPct = p.existencia_minima > 0
-    ? Math.min(100, (p.cantidad / (p.existencia_minima * 3)) * 100)
-    : 80
+  const status  = getStockStatus(p.cantidad_almacen, 0)
+  const fillPct = p.cantidad_almacen > 0 ? 100 : 0
   return `
   <div class="product-card ${!p.activo ? 'inactive' : ''}">
     <div class="product-card-header">
       <div>
         <div class="product-card-name">${p.nombre}</div>
-        ${p.codigo ? `<div class="product-card-code">${p.codigo}</div>` : ''}
       </div>
       <span class="badge ${getStockBadgeClass(status)}">${getStockLabel(status)}</span>
     </div>
     <div class="product-card-price">${formatCurrency(p.precio_venta, symbol)}</div>
     <div class="product-stock">
-      <span class="stock-number">${p.cantidad}</span>
+      <span class="stock-number">${p.cantidad_almacen}</span>
       <div class="stock-bar"><div class="stock-fill ${status}" style="width:${fillPct}%"></div></div>
-      <span style="font-size:var(--text-xs);color:var(--text-muted)">/${p.existencia_minima} mín</span>
+      <span style="font-size:var(--text-xs);color:var(--text-muted)">en almacén</span>
     </div>
     <div class="product-card-actions">
       <button class="btn btn-sm btn-secondary" style="flex:1" data-prod-stock="${p.id}">
@@ -202,6 +201,8 @@ function attachProductEvents(container) {
     btn.addEventListener('click', () => openStockModal(getById(btn.dataset.prodStock))))
   container.querySelectorAll('[data-prod-history]').forEach(btn =>
     btn.addEventListener('click', () => openHistoryModal(getById(btn.dataset.prodHistory))))
+  container.querySelectorAll('[data-prod-delete]').forEach(btn =>
+    btn.addEventListener('click', () => deleteProduct(btn.dataset.prodDelete)))
   container.querySelectorAll('[data-prod-toggle]').forEach(btn =>
     btn.addEventListener('click', () => toggleProductStatus(btn.dataset.prodToggle)))
 }
@@ -212,15 +213,10 @@ function attachProductEvents(container) {
 function applyFilters() {
   let list = [...allProducts]
   if (currentFilter === 'active') list = list.filter(p => p.activo)
-  else if (currentFilter === 'low') list = list.filter(p => p.activo && p.cantidad > 0 && p.cantidad <= p.existencia_minima)
-  else if (currentFilter === 'out') list = list.filter(p => p.activo && p.cantidad <= 0)
+  else if (currentFilter === 'out') list = list.filter(p => p.activo && p.cantidad_almacen <= 0)
   if (searchQuery) {
     const q = searchQuery.toLowerCase()
-    list = list.filter(p =>
-      p.nombre.toLowerCase().includes(q) ||
-      (p.codigo || '').toLowerCase().includes(q) ||
-      (p.codigo_barras || '').includes(q)
-    )
+    list = list.filter(p => p.nombre.toLowerCase().includes(q))
   }
   filteredProducts = list
 }
@@ -231,41 +227,15 @@ function applyFilters() {
 function openProductForm(product = null) {
   const isEdit  = !!product
   const symbol  = getSymbol()
-  const catOpts = allCategories.map(c =>
-    `<option value="${c.id}" ${product?.categoria_id === c.id ? 'selected' : ''}>${c.nombre}</option>`
-  ).join('')
-  const unidades = ['unidad','caja','paquete','kg','lb','lt','ml','metro','rollo','par','juego']
 
   modal.open({
     title: isEdit ? `Editar: ${product.nombre}` : 'Nuevo Producto',
     size: 'lg',
     body: `
     <form id="product-form" autocomplete="off">
-      <div class="form-row" style="margin-bottom:var(--space-4)">
-        <div class="form-group">
-          <label class="required" for="pf-nombre">Nombre del producto</label>
-          <input type="text" id="pf-nombre" name="nombre" value="${product?.nombre || ''}" placeholder="Ej: Cubeta de pintura blanca" />
-        </div>
-        <div class="form-group">
-          <label for="pf-categoria">Categoría</label>
-          <select id="pf-categoria" name="categoria_id">
-            <option value="">Sin categoría</option>${catOpts}
-          </select>
-        </div>
-      </div>
-      <div class="form-row" style="margin-bottom:var(--space-4)">
-        <div class="form-group">
-          <label for="pf-codigo">Código interno</label>
-          <input type="text" id="pf-codigo" name="codigo" value="${product?.codigo || ''}" placeholder="PINT-001" />
-        </div>
-        <div class="form-group">
-          <label for="pf-barras">Código de barras</label>
-          <input type="text" id="pf-barras" name="codigo_barras" value="${product?.codigo_barras || ''}" placeholder="7890001234567" />
-        </div>
-      </div>
       <div class="form-group" style="margin-bottom:var(--space-4)">
-        <label for="pf-desc">Descripción</label>
-        <textarea id="pf-desc" name="descripcion" rows="2" placeholder="Descripción del producto...">${product?.descripcion || ''}</textarea>
+        <label class="required" for="pf-nombre">Nombre del producto</label>
+        <input type="text" id="pf-nombre" name="nombre" value="${product?.nombre || ''}" placeholder="Ej: Cubeta de pintura blanca" />
       </div>
       <div class="form-row" style="margin-bottom:var(--space-4)">
         <div class="form-group">
@@ -276,36 +246,11 @@ function openProductForm(product = null) {
           <label class="required" for="pf-precio">Precio venta (${symbol})</label>
           <input type="number" id="pf-precio" name="precio_venta" min="0" step="0.01" value="${product?.precio_venta || ''}" />
         </div>
-        <div class="form-group">
-          <label for="pf-unidad">Unidad de medida</label>
-          <select id="pf-unidad" name="unidad_medida">
-            ${unidades.map(u => `<option value="${u}" ${(product?.unidad_medida || 'unidad') === u ? 'selected' : ''}>${u}</option>`).join('')}
-          </select>
-        </div>
       </div>
-      ${!isEdit ? `
-      <div class="form-row" style="margin-bottom:var(--space-4)">
-        <div class="form-group">
-          <label for="pf-cantidad">Cantidad inicial</label>
-          <input type="number" id="pf-cantidad" name="cantidad" min="0" step="1" value="0" />
-        </div>
-        <div class="form-group">
-          <label for="pf-minima">Existencia mínima</label>
-          <input type="number" id="pf-minima" name="existencia_minima" min="0" step="1" value="0" />
-          <span class="field-hint">Alerta cuando baje de este nivel</span>
-        </div>
-      </div>` : `
       <div class="form-group" style="margin-bottom:var(--space-4)">
-        <label for="pf-minima">Existencia mínima</label>
-        <input type="number" id="pf-minima" name="existencia_minima" min="0" step="1" value="${product?.existencia_minima ?? 0}" />
-      </div>`}
-      <label class="toggle-wrap">
-        <div class="toggle">
-          <input type="checkbox" id="pf-activo" ${(product === null || product?.activo) ? 'checked' : ''} />
-          <div class="toggle-slider"></div>
-        </div>
-        <span class="toggle-label">Producto activo</span>
-      </label>
+        <label class="required" for="pf-cantidad">Cantidad en almacén</label>
+        <input type="number" id="pf-cantidad" name="cantidad_almacen" min="0" step="0.001" value="${product?.cantidad_almacen ?? 0}" />
+      </div>
     </form>`,
     buttons: [
       { label: 'Cancelar', class: 'btn-secondary', onClick: () => modal.close() },
@@ -322,17 +267,10 @@ async function submitProductForm(productId = null) {
 
   const data = {
     nombre:           form.querySelector('#pf-nombre')?.value?.trim(),
-    codigo:           form.querySelector('#pf-codigo')?.value?.trim() || null,
-    codigo_barras:    form.querySelector('#pf-barras')?.value?.trim() || null,
-    categoria_id:     form.querySelector('#pf-categoria')?.value || null,
-    descripcion:      form.querySelector('#pf-desc')?.value?.trim() || null,
     precio_compra:    parseFloat(form.querySelector('#pf-costo')?.value) || 0,
     precio_venta:     parseFloat(form.querySelector('#pf-precio')?.value) || 0,
-    existencia_minima: parseFloat(form.querySelector('#pf-minima')?.value) || 0,
-    unidad_medida:    form.querySelector('#pf-unidad')?.value || 'unidad',
-    activo:           form.querySelector('#pf-activo')?.checked ?? true,
+    cantidad_almacen: parseFloat(form.querySelector('#pf-cantidad')?.value),
   }
-  if (!productId) data.cantidad = parseFloat(form.querySelector('#pf-cantidad')?.value) || 0
 
   const { valid, errors } = validateProducto(data)
   if (!valid) { showFormErrors(errors, form); return }
@@ -341,15 +279,16 @@ async function submitProductForm(productId = null) {
   if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner"></span> Guardando...' }
 
   try {
-    if (productId) {
-      const { error } = await supabase.from('productos').update(data).eq('id', productId)
-      if (error) throw error
-      toast.success('Producto actualizado')
-    } else {
-      const { error } = await supabase.from('productos').insert(data)
-      if (error) throw error
-      toast.success('Producto creado')
-    }
+    const { error } = await supabase.rpc('guardar_producto', {
+      p_producto_id:      productId,
+      p_nombre:           data.nombre,
+      p_precio_compra:    data.precio_compra,
+      p_precio_venta:     data.precio_venta,
+      p_cantidad_almacen: data.cantidad_almacen,
+      p_usuario_id:       AppState.user.id,
+    })
+    if (error) throw error
+    toast.success(productId ? 'Producto actualizado' : 'Producto creado')
     modal.close()
     // Recargar lista
     allProducts = await loadProducts()
@@ -372,7 +311,7 @@ function openStockModal(product) {
     body: `
     <div class="alert alert-info" style="margin-bottom:var(--space-4)">
       <i class="ph ph-info"></i>
-      <div>Stock actual: <strong>${product.cantidad} ${product.unidad_medida || ''}</strong></div>
+      <div>Cantidad en almacén: <strong>${product.cantidad_almacen}</strong></div>
     </div>
     <form id="stock-form">
       <div class="form-group" style="margin-bottom:var(--space-4)">
@@ -473,7 +412,7 @@ async function openHistoryModal(product) {
       body.innerHTML = `
       <div class="alert alert-info" style="margin-bottom:var(--space-3)">
         <i class="ph ph-package"></i>
-        <span>Stock actual: <strong>${product.cantidad} ${product.unidad_medida || ''}</strong></span>
+        <span>Cantidad en almacén: <strong>${product.cantidad_almacen}</strong></span>
       </div>
       <div class="empty-state"><p>Sin movimientos registrados</p></div>`
       return
@@ -482,7 +421,7 @@ async function openHistoryModal(product) {
     body.innerHTML = `
     <div class="alert alert-info" style="margin-bottom:var(--space-3)">
       <i class="ph ph-package"></i>
-      <span>Stock actual: <strong>${product.cantidad} ${product.unidad_medida || ''}</strong></span>
+      <span>Cantidad en almacén: <strong>${product.cantidad_almacen}</strong></span>
     </div>
     ${movements.map(m => {
       const isPlus = m.tipo === 'entrada' || m.tipo === 'devolucion'
@@ -535,6 +474,29 @@ async function toggleProductStatus(productId) {
   )
 }
 
+function deleteProduct(productId) {
+  const product = getById(productId)
+  if (!product) return
+  modal.confirm(
+    `¿Deseas eliminar <strong>${product.nombre}</strong>? Las ventas anteriores se conservarán.`,
+    async () => {
+      try {
+        const { error } = await supabase.rpc('eliminar_producto', {
+          p_producto_id: productId,
+          p_usuario_id: AppState.user.id,
+        })
+        if (error) throw error
+        toast.success('Producto eliminado')
+        allProducts = await loadProducts()
+        renderProducts()
+      } catch (err) {
+        toast.error(parseSupabaseError(err))
+      }
+    },
+    { confirmText: 'Eliminar', confirmClass: 'btn-danger' }
+  )
+}
+
 // ============================================================
 // EVENTOS
 // ============================================================
@@ -558,12 +520,20 @@ function setupInventoryEvents() {
     })
   })
 
-  const toggleBtn = document.getElementById('toggle-view')
-  toggleBtn?.addEventListener('click', () => {
-    viewMode = viewMode === 'table' ? 'cards' : 'table'
-    toggleBtn.querySelector('i').className = `ph ph-${viewMode === 'table' ? 'squares-four' : 'list-bullets'}`
-    renderProducts()
-  })
+  // FAB móvil se configura en renderProducts()
+  // Actualizar al cambiar tamaño de ventana
+  window.addEventListener('resize', () => {
+    const fab = document.getElementById('btn-new-product-mobile')
+    const desktopBtn = document.getElementById('btn-new-product')
+    if (fab) fab.style.display = window.innerWidth <= 768 ? 'flex' : 'none'
+    if (desktopBtn) desktopBtn.style.display = window.innerWidth <= 768 ? 'none' : 'inline-flex'
+  }, { passive: true })
+
+  // Ocultar botón desktop en móvil desde el inicio
+  if (window.innerWidth <= 768) {
+    const desktopBtn = document.getElementById('btn-new-product')
+    if (desktopBtn) desktopBtn.style.display = 'none'
+  }
 }
 
 // ============================================================
@@ -579,19 +549,6 @@ async function loadProducts() {
     return data || []
   } catch (err) {
     toast.error('Error al cargar productos')
-    return []
-  }
-}
-
-async function loadCategories() {
-  try {
-    const { data } = await supabase
-      .from('categorias')
-      .select('id, nombre')
-      .eq('activa', true)
-      .order('nombre')
-    return data || []
-  } catch {
     return []
   }
 }

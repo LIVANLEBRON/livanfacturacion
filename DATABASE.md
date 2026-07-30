@@ -99,19 +99,17 @@ atómica para evitar números repetidos.
 | id | uuid | PK |
 | nombre | text | NOT NULL |
 | codigo | text | Único, opcional |
-| codigo_barras | text | Único, opcional |
 | categoria_id | uuid | FK → categorias.id |
 | descripcion | text | |
 | precio_compra | numeric | NOT NULL default 0 |
 | precio_venta | numeric | NOT NULL |
-| cantidad | numeric | default 0 |
-| existencia_minima | numeric | default 0 |
+| cantidad_almacen | numeric | Cantidad actual disponible, default 0 |
 | unidad_medida | text | 'unidad', 'kg', 'lt', etc. |
 | activo | boolean | default true |
 | created_at | timestamptz | |
 | updated_at | timestamptz | |
 
-**Índices requeridos:** nombre (text search), codigo, codigo_barras
+**Índices requeridos:** nombre (text search), codigo
 
 ---
 
@@ -175,6 +173,7 @@ atómica para evitar números repetidos.
 | producto_nombre | text | Copia del nombre |
 | producto_codigo | text | Copia del código |
 | cantidad | numeric | |
+| precio_compra_unitario | numeric | Copia inmutable del precio de compra al vender |
 | precio_unitario | numeric | |
 | descuento_porcentaje | numeric | default 0 |
 | descuento_monto | numeric | default 0 |

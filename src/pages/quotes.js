@@ -11,8 +11,8 @@ import {
 } from '../utils/formatting.js'
 import toast from '../components/toast.js'
 import modal from '../components/modal.js'
-import { initProductSearch, productSearchHTML } from '../components/product-search.js'
-import { printTicket, downloadTicketPDF } from '../utils/print.js?v=20260718-3'
+import { initProductSearch, productSearchHTML } from '../components/product-search.js?v=20260730-1'
+import { printTicket, downloadTicketPDF } from '../utils/print.js?v=20260730-2'
 
 let currentItems     = []
 let selectedCustomer = null
@@ -306,7 +306,7 @@ function addToQuote(product, custom = false) {
   if (custom) {
     currentItems.push({
       _id: genId(), producto_id: null,
-      producto_nombre: product.nombre, producto_codigo: product.codigo || '',
+      producto_nombre: product.nombre, producto_codigo: '',
       cantidad: 1, precio_unitario: product.precio || 0,
       descuento_porcentaje: 0, descuento_monto: 0,
       importe: product.precio || 0, es_personalizado: true,
@@ -319,7 +319,7 @@ function addToQuote(product, custom = false) {
     } else {
       currentItems.push({
         _id: genId(), producto_id: product.id,
-        producto_nombre: product.nombre, producto_codigo: product.codigo || '',
+        producto_nombre: product.nombre, producto_codigo: '',
         cantidad: 1, precio_unitario: product.precio_venta,
         descuento_porcentaje: 0, descuento_monto: 0,
         importe: product.precio_venta, es_personalizado: false,

@@ -278,10 +278,10 @@ function setupTopbar() {
 // ============================================================
 function registerAppRoutes() {
   registerRoutes({
-    '/dashboard': async () => { const { renderDashboard } = await import('./pages/dashboard.js?v=20260718-3'); await renderDashboard() },
-    '/inventory': async () => { const { renderInventory } = await import('./pages/inventory.js?v=20260718-3'); await renderInventory() },
-    '/billing':   async () => { const { renderBilling }   = await import('./pages/billing.js?v=20260718-3');   await renderBilling() },
-    '/quotes':    async () => { const { renderQuotes }    = await import('./pages/quotes.js?v=20260718-3');    await renderQuotes() },
+    '/dashboard': async () => { const { renderDashboard } = await import('./pages/dashboard.js?v=20260730-2'); await renderDashboard() },
+    '/inventory': async () => { const { renderInventory } = await import('./pages/inventory.js?v=20260730-2'); await renderInventory() },
+    '/billing':   async () => { const { renderBilling }   = await import('./pages/billing.js?v=20260730-2');   await renderBilling() },
+    '/quotes':    async () => { const { renderQuotes }    = await import('./pages/quotes.js?v=20260730-2');    await renderQuotes() },
     '/customers': async () => { const { renderCustomers } = await import('./pages/customers.js?v=20260718-3'); await renderCustomers() },
     '/settings':  async () => { const { renderSettings }  = await import('./pages/settings.js?v=20260718-3');  await renderSettings() },
   })

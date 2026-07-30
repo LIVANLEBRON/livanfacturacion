@@ -53,12 +53,12 @@ const { data, error } = await supabase
 
 ### Buscar productos (búsqueda parcial)
 ```js
-// Búsqueda por nombre, código o código de barras
+// Búsqueda únicamente por nombre
 const { data, error } = await supabase
   .from('productos')
-  .select('id, nombre, codigo, codigo_barras, precio_venta, cantidad, unidad_medida, activo')
+  .select('id, nombre, precio_compra, precio_venta, cantidad_almacen, activo')
   .eq('activo', true)
-  .or(`nombre.ilike.%${query}%,codigo.ilike.%${query}%,codigo_barras.ilike.%${query}%`)
+  .ilike('nombre', `%${query}%`)
   .limit(10)
 ```
 
@@ -68,46 +68,38 @@ const { data, error } = await supabase
   {
     "id": "uuid",
     "nombre": "Cubeta de pintura blanca",
-    "codigo": "PINT-001",
-    "codigo_barras": "7890001234567",
+    "precio_compra": 900.00,
     "precio_venta": 1200.00,
-    "cantidad": 25,
-    "unidad_medida": "unidad",
+    "cantidad_almacen": 25,
     "activo": true
   }
 ]
 ```
 
-### Crear producto
+### Crear o actualizar producto
 ```js
 const { data, error } = await supabase
-  .from('productos')
-  .insert({ nombre, codigo, codigo_barras, categoria_id, descripcion,
-            precio_compra, precio_venta, cantidad, existencia_minima,
-            unidad_medida, activo: true })
-  .select()
-  .single()
+  .rpc('guardar_producto', {
+    p_producto_id: producto_id_o_null,
+    p_nombre: nombre,
+    p_precio_compra: precio_compra,
+    p_precio_venta: precio_venta,
+    p_cantidad_almacen: cantidad_almacen,
+    p_usuario_id: usuario_id
+  })
 ```
 
-### Actualizar producto
+La RPC registra en `movimientos_inventario` cualquier cambio de cantidad.
+
+### Eliminar producto
 ```js
-const { data, error } = await supabase
-  .from('productos')
-  .update({ ...campos })
-  .eq('id', producto_id)
-  .select()
-  .single()
+const { data, error } = await supabase.rpc('eliminar_producto', {
+  p_producto_id: producto_id,
+  p_usuario_id: usuario_id
+})
 ```
 
-### Productos con poca existencia
-```js
-// Codex: crear una view o RPC para esto
-const { data, error } = await supabase
-  .from('productos')
-  .select('*')
-  .filter('cantidad', 'lte', supabase.raw('existencia_minima'))
-  .eq('activo', true)
-```
+La eliminación es lógica para proteger las facturas y precios históricos.
 
 ### Agregar mercancía / Corregir existencia
 ```js
@@ -319,7 +311,7 @@ const { data } = await supabase
 
 | Código | Causa | Acción frontend |
 |--------|-------|-----------------|
-| `23505` | Código o código de barras duplicado | Mostrar mensaje "Ya existe ese código" |
+| `23505` | Registro duplicado | Mostrar un mensaje legible |
 | `23514` | Violación de constraint (ej: stock negativo) | Mostrar "Existencia insuficiente" |
 | `42501` | Sin permisos RLS | Verificar sesión activa |
 | `PGRST116` | No encontrado (.single() sin resultado) | Mostrar "No encontrado" |

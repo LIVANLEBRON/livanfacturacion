@@ -178,15 +178,15 @@ export async function renderDashboard() {
       </div>` : `
       <div style="display:flex;flex-direction:column;gap:var(--space-2)">
         ${metrics.productosAlerta.map(p => {
-          const isOut = p.cantidad <= 0
+          const isOut = p.cantidad_almacen <= 0
           return `
           <div style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:${isOut ? 'var(--danger-light)' : 'var(--warning-light)'};">
             <i class="ph ph-${isOut ? 'prohibit' : 'warning'}" style="color:${isOut ? 'var(--danger)' : 'var(--warning)'};font-size:1.1rem;flex-shrink:0"></i>
             <div style="flex:1;min-width:0;">
               <div style="font-size:var(--text-sm);font-weight:var(--font-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.nombre}</div>
-              <div style="font-size:var(--text-xs);color:var(--text-muted)">${p.codigo || ''}</div>
+              <div style="font-size:var(--text-xs);color:var(--text-muted)">Cantidad en almacén</div>
             </div>
-            <span class="badge ${isOut ? 'badge-danger' : 'badge-warning'}">${isOut ? 'Agotado' : `${p.cantidad} uds`}</span>
+            <span class="badge ${isOut ? 'badge-danger' : 'badge-warning'}">${isOut ? 'Agotado' : `${p.cantidad_almacen} uds`}</span>
           </div>`
         }).join('')}
       </div>`}
@@ -222,13 +222,13 @@ async function getMetrics() {
     // Productos con stock crítico
     const { data: criticos } = await supabase
       .from('productos')
-      .select('id, nombre, codigo, cantidad, existencia_minima')
+      .select('id, nombre, cantidad_almacen')
       .eq('activo', true)
-      .order('cantidad', { ascending: true })
+      .order('cantidad_almacen', { ascending: true })
       .limit(8)
 
-    const agotados  = (criticos || []).filter(p => p.cantidad <= 0)
-    const stockBajo = (criticos || []).filter(p => p.cantidad > 0 && p.cantidad <= p.existencia_minima)
+    const agotados  = (criticos || []).filter(p => p.cantidad_almacen <= 0)
+    const stockBajo = []
     const alertas   = []
 
     if (agotados.length > 0) {
@@ -243,7 +243,7 @@ async function getMetrics() {
       alertas.push({
         type: 'warning', icon: 'warning',
         title: `${stockBajo.length} producto(s) con poco stock`,
-        message: stockBajo.slice(0, 2).map(p => `${p.nombre} (${p.cantidad})`).join(', '),
+        message: stockBajo.slice(0, 2).map(p => `${p.nombre} (${p.cantidad_almacen})`).join(', '),
         link: '#/inventory', linkText: 'Reabastecer'
       })
     }
@@ -251,7 +251,7 @@ async function getMetrics() {
     return {
       ...(metricas || empty),
       ultimasFacturas: facturas || [],
-      productosAlerta: criticos || [],
+      productosAlerta: agotados,
       alertas,
     }
   } catch (err) {

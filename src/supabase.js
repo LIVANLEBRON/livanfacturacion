@@ -57,7 +57,7 @@ export function parseSupabaseError(error) {
   if (!error) return null
   const code = error.code || ''
   const map = {
-    '23505': 'Ya existe un registro con ese código o código de barras.',
+    '23505': 'Ya existe un registro con esos datos.',
     '23514': 'No hay existencia suficiente para completar la operación.',
     '42501': 'No tienes permisos para realizar esta acción.',
     'PGRST116': 'Registro no encontrado.',

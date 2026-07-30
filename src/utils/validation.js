@@ -102,8 +102,7 @@ export function validateProducto(data) {
     nombre:        [validators.required, validators.minLength(2)],
     precio_venta:  [validators.required, validators.greaterThanZero],
     precio_compra: [validators.nonNegativeNumber],
-    cantidad:      [validators.nonNegativeNumber],
-    existencia_minima: [validators.nonNegativeNumber],
+    cantidad_almacen: [validators.nonNegativeNumber],
   })
 }
 
